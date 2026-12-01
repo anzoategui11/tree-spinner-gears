@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree spinner gears</title>
+<style>
+:root{
+  --bg:#f6f5f1; --card:#ffffff; --ink:#1f1e1b; --muted:#6b6a64; --line:#e2dfd6; --line-strong:#a9a69c;
+  --base:#ecebe4; --plate:#d6eee4; --ring:#1d9e75; --g-out:#d85a30; --g-idl:#ba7517; --g-mot:#534ab7;
+  --ball:#1d9e75; --ok:#2f7d32; --warn:#9a6700; --bad:#c62828; --accent:#534ab7;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#161614; --card:#20201d; --ink:#ecebe6; --muted:#a3a198; --line:#34332f; --line-strong:#5d5b54;
+    --base:#2a2a26; --plate:#1b3a30; --ring:#5dcaa5; --g-out:#f0997b; --g-idl:#ef9f27; --g-mot:#afa9ec;
+    --ball:#5dcaa5; --ok:#7cc47f; --warn:#e0b252; --bad:#f07070; --accent:#afa9ec;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#161614; --card:#20201d; --ink:#ecebe6; --muted:#a3a198; --line:#34332f; --line-strong:#5d5b54;
+  --base:#2a2a26; --plate:#1b3a30; --ring:#5dcaa5; --g-out:#f0997b; --g-idl:#ef9f27; --g-mot:#afa9ec;
+  --ball:#5dcaa5; --ok:#7cc47f; --warn:#e0b252; --bad:#f07070; --accent:#afa9ec;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{max-width:1240px;margin:0 auto;padding:20px 16px 4px}
+h1{font-size:20px;font-weight:600;margin:0}
+header p{margin:2px 0 0;color:var(--muted)}
+h2{font-size:15px;font-weight:600;margin:0 0 10px}
+.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;max-width:1240px;margin:0 auto;padding:12px 16px 32px}
+@media (max-width:880px){.layout{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+fieldset{border:0;padding:0;margin:0 0 14px}
+legend{font-weight:600;font-size:12px;letter-spacing:.02em;color:var(--muted);margin-bottom:4px;padding:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 96px 26px;align-items:center;gap:6px;margin:3px 0}
+.row label{font-size:13px}
+.row.off{opacity:.4}
+input,select,button{font:inherit;color:var(--ink)}
+input,select{width:100%;padding:4px 6px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg)}
+.unit{font-size:12px;color:var(--muted)}
+button{padding:6px 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);cursor:pointer}
+button:hover{border-color:var(--ink)}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.toolbar .live{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.toolbar select{width:auto}
+#top svg,#stack svg{width:100%;height:auto;display:block}
+#top svg{max-height:72vh}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:1.5px solid}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.stat b{display:block;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.checks{list-style:none;padding:0;margin:0}
+.checks li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px;padding:7px 0;border-top:1px solid var(--line)}
+.checks li:first-child{border-top:0}
+.checks .ic{font-weight:700}
+.checks .ok .ic{color:var(--ok)} .checks .warn .ic{color:var(--warn)} .checks .fail .ic{color:var(--bad)}
+.checks .t{font-weight:600}
+.checks .d{display:block;color:var(--muted);font-size:13px}
+.summary{font-weight:600;margin:0 0 6px}
+.summary.ok{color:var(--ok)} .summary.fail{color:var(--bad)} .summary.warn{color:var(--warn)}
+svg *{vector-effect:non-scaling-stroke}
+.base{fill:var(--base);stroke:var(--line-strong)}
+.limit{fill:none;stroke:var(--bad);stroke-dasharray:6 5;opacity:.55}
+.plate{fill:var(--plate);stroke:var(--ring);stroke-opacity:.5}
+.ring{fill:none;stroke:var(--ring);stroke-width:2;stroke-dasharray:8 6}
+.post{fill:var(--card);stroke:var(--ink)}
+.gear path{fill-opacity:.25;stroke-width:1.2}
+.g-out path,.g-out polygon{stroke:var(--g-out)} .g-out path{fill:var(--g-out)}
+.g-idl path{fill:var(--g-idl);stroke:var(--g-idl)}
+.g-mot path{fill:var(--g-mot);stroke:var(--g-mot)}
+.pitch{fill:none;stroke-dasharray:3 4;stroke-opacity:.7}
+.hex{fill:none;stroke-width:1.6}
+.boss{fill:var(--card);stroke:var(--ink);stroke-width:1.2}
+.ballu{fill:var(--ball);fill-opacity:.22;stroke:var(--ball);stroke-width:1.2}
+.axis{fill:var(--ink)}
+.bad path,.bad polygon,circle.bad{stroke:var(--bad)!important;stroke-width:3!important}
+.lbl{font-size:11px;fill:var(--muted)}
+.bar{stroke-width:1}
+.grid{stroke:var(--line);stroke-width:1}
+.note{color:var(--muted);font-size:12px;margin:8px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tree spinner gears</h1>
+  <p>Gear layout check for a motor-driven turntable: motor off-centre, output gear on a plate riding the wheel ring.</p>
+</header>
+<main class="layout">
+  <aside>
+    <div class="card">
+      <form id="form" autocomplete="off"></form>
+      <button type="button" id="reset">Reset to defaults</button>
+    </div>
+  </aside>
+  <section>
+    <div class="card" id="top">
+      <div class="toolbar">
+        <button type="button" id="play">Pause</button>
+        <label>Speed
+          <select id="speed">
+            <option value="1">1× (real)</option>
+            <option value="6" selected>6×</option>
+            <option value="30">30×</option>
+          </select>
+        </label>
+        <span class="live" id="live"></span>
+      </div>
+      <svg id="topsvg" role="img" aria-label="Top view of the gear layout"></svg>
+      <div class="legend">
+        <span><i style="border-color:var(--g-mot);background:color-mix(in srgb,var(--g-mot) 25%,transparent)"></i>Motor gear</span>
+        <span><i style="border-color:var(--g-idl);background:color-mix(in srgb,var(--g-idl) 25%,transparent)"></i>Idler</span>
+        <span><i style="border-color:var(--g-out);background:color-mix(in srgb,var(--g-out) 25%,transparent)"></i>Output gear + hex</span>
+        <span><i style="border-color:var(--ring);background:var(--plate)"></i>Output plate + neck</span>
+        <span><i style="border-color:var(--ring);border-style:dashed"></i>Wheel ring</span>
+        <span><i style="border-color:var(--ball);border-radius:50%"></i>Ball units</span>
+        <span><i style="border-color:var(--bad);border-style:dashed"></i>Edge limit</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Results</h2>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="card">
+      <h2>Checks</h2>
+      <p class="summary" id="summary"></p>
+      <ul class="checks" id="checks"></ul>
+    </div>
+    <div class="card" id="stack">
+      <h2>Stack heights</h2>
+      <svg id="stacksvg" role="img" aria-label="Height of each part above the base"></svg>
+      <p class="note">Heights in mm above the base top. The output stack is three printed parts joined together: plate + neck, output gear, hex. The top part rests on the hex. Faded bands show how far that part moves up and down with the wheel ring (wobble). Motor gear, idler, ball units and hub are fixed to the base.</p>
+    </div>
+  </section>
+</main>
+<script>
+const DEF = {
+  mode:3, m:2.5, zm:48, zi:56, zo:48, side:1,
+  rpm:5, motorR:177.5,
+  baseD:520, edgeClr:3, ringD:210, plateClr:2, bossD:16, hubD:30, postD:10,
+  plateD:230, neckD:110, hexAF:60, hexIn:10,
+  ballR:200, ballD:30, ballA:"90, 210, 330",
+  ringH:11.5, plateT:3, spacer:4, outFace:10, driveFace:14, topClr:2, float:1
+};
+const GROUPS = [
+  {t:'Gears', f:[
+    ['mode','Gear count','sel',[[3,'3 (with idler)'],[2,'2 (direct)']]],
+    ['m','Module (tooth size)','num',{step:0.25,min:0.5},'mm'],
+    ['zm','Motor gear teeth','num',{step:1,min:8}],
+    ['zi','Idler teeth','num',{step:1,min:8}],
+    ['zo','Output gear teeth','num',{step:1,min:8}],
+    ['side','Idler side','sel',[[1,'Upper'],[-1,'Lower']]]
+  ]},
+  {t:'Motor', f:[
+    ['rpm','Motor speed','num',{step:0.5,min:0.1},'rpm'],
+    ['motorR','Motor distance from centre','num',{step:0.5,min:1},'mm']
+  ]},
+  {t:'Body and clearances', f:[
+    ['baseD','Base diameter','num',{step:1,min:10},'mm'],
+    ['edgeClr','Gear to base edge gap','num',{step:0.5,min:0},'mm'],
+    ['ringD','Wheel ring diameter','num',{step:1,min:1},'mm'],
+    ['plateClr','Post to plate gap','num',{step:0.5,min:0},'mm'],
+    ['bossD','Idler post Ø','num',{step:1,min:1},'mm'],
+    ['hubD','Motor hub sleeve Ø','num',{step:1,min:1},'mm'],
+    ['postD','Centre post Ø','num',{step:1,min:1},'mm']
+  ]},
+  {t:'Output stack (3 parts: plate + neck, gear, hex)', f:[
+    ['plateD','Plate diameter','num',{step:1,min:1},'mm'],
+    ['neckD','Neck Ø (plate → gear)','num',{step:1,min:1},'mm'],
+    ['hexAF','Hex across flats','num',{step:1,min:1},'mm'],
+    ['hexIn','Hex depth into top part','num',{step:0.5,min:0},'mm']
+  ]},
+  {t:'Ball transfer units', f:[
+    ['ballR','Distance from centre','num',{step:1,min:0},'mm'],
+    ['ballD','Footprint Ø','num',{step:1,min:1},'mm'],
+    ['ballA','Angles','txt',null,'°']
+  ]},
+  {t:'Stack heights (above base top)', f:[
+    ['ringH','Wheel ring height','num',{step:0.5,min:0},'mm'],
+    ['plateT','Plate thickness','num',{step:0.5,min:0},'mm'],
+    ['spacer','Neck height (plate → gear)','num',{step:0.5,min:0},'mm'],
+    ['outFace','Output gear thickness','num',{step:0.5,min:1},'mm'],
+    ['driveFace','Idler + motor gear thickness','num',{step:0.5,min:1},'mm'],
+    ['topClr','Gears to top part gap','num',{step:0.5,min:0},'mm'],
+    ['float','Wheel ring wobble ±','num',{step:0.25,min:0},'mm']
+  ]}
+];
+const KEY = 'tree-spinner-gears-v1';
+const $ = id => document.getElementById(id);
+const f = (x,d=1) => { const k = 10**d; return String(Math.round(x*k)/k); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let P = loadParams();
+
+function loadParams(){
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') return Object.assign({}, DEF, s); } catch(e) {}
+  return Object.assign({}, DEF);
+}
+function saveParams(){ try { localStorage.setItem(KEY, JSON.stringify(P)); } catch(e) {} }
+
+function buildForm(){
+  let h = '';
+  for (const g of GROUPS){
+    h += `<fieldset><legend>${g.t}</legend>`;
+    for (const [k,label,type,opt,unit] of g.f){
+      h += `<div class="row" id="row-${k}"><label for="in-${k}">${label}</label>`;
+      if (type === 'sel') h += `<select id="in-${k}" data-k="${k}" data-type="sel">${opt.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`;
+      else if (type === 'txt') h += `<input id="in-${k}" data-k="${k}" data-type="txt" type="text">`;
+      else h += `<input id="in-${k}" data-k="${k}" data-type="num" type="number" inputmode="decimal" step="${opt.step}"${opt.min!=null?` min="${opt.min}"`:''}>`;
+      h += `<span class="unit">${unit||''}</span></div>`;
+    }
+    h += `</fieldset>`;
+  }
+  $('form').innerHTML = h;
+  $('form').addEventListener('input', e => {
+    const el = e.target, k = el.dataset.k; if (!k) return;
+    const t = el.dataset.type;
+    if (t === 'txt') P[k] = el.value;
+    else { const v = parseFloat(el.value); if (!Number.isFinite(v)) return; P[k] = v; }
+    saveParams(); update();
+  });
+  fillForm();
+}
+function fillForm(){
+  for (const g of GROUPS) for (const [k] of g.f) $('in-'+k).value = P[k];
+}
+
+/* ---------- geometry ---------- */
+function gearPath(z, m, bore){
+  const al = 20*Math.PI/180, r = m*z/2, ra = r+m, rf = Math.max(r-1.25*m, m*0.6), rb = r*Math.cos(al);
+  const inv = a => Math.tan(a)-a, psi = Math.PI/(2*z)+inv(al);
+  const off = R => R <= rb ? psi : psi - inv(Math.acos(rb/R));
+  const r0 = Math.max(rb, rf), N = 6, pts = [];
+  const add = (R,a) => pts.push((R*Math.cos(a)).toFixed(2)+' '+(R*Math.sin(a)).toFixed(2));
+  for (let k=0; k<z; k++){
+    const c = 2*Math.PI*k/z;
+    if (rf < rb) add(rf, c-psi);
+    for (let i=0; i<=N; i++){ const R = r0+(ra-r0)*i/N; add(R, c-Math.max(0,off(R))); }
+    for (let i=N; i>=0; i--){ const R = r0+(ra-r0)*i/N; add(R, c+Math.max(0,off(R))); }
+    if (rf < rb) add(rf, c+psi);
+  }
+  const b = Math.min(bore, rf*0.8);
+  return 'M'+pts.join('L')+'Z' + `M${b} 0A${b} ${b} 0 1 0 ${-b} 0A${b} ${b} 0 1 0 ${b} 0Z`;
+}
+
+function compute(p){
+  const C = [], F = new Set();
+  const add = (lvl, t, d, ...ids) => { C.push({lvl,t,d}); if (lvl === 'fail') ids.forEach(i => F.add(i)); };
+  const rp = z => p.m*z/2, ra = z => rp(z)+p.m;
+  const R = p.baseD/2, lim = R - p.edgeClr, plR = p.plateD/2;
+  const O = {x:0,y:0}, M = {x:p.motorR, y:0};
+  const three = p.mode === 3;
+  let I = null, reach = true;
+
+  if (three){
+    const a = rp(p.zo)+rp(p.zi), b = rp(p.zm)+rp(p.zi), d = p.motorR;
+    const x = (a*a - b*b + d*d)/(2*d), y2 = a*a - x*x;
+    if (y2 < 0){
+      reach = false;
+      add('fail','Idler can’t reach both gears',
+        `Idler–output spacing ${f(a)} mm and idler–motor spacing ${f(b)} mm can’t make a triangle with the ${f(d)} mm motor distance. ${a+b < d ? 'Use more teeth (bigger gears).' : 'Use fewer teeth (smaller gears).'}`, 'idler');
+      I = {x: Math.max(0, Math.min(d, x)), y: 0};
+    } else I = {x, y: -p.side*Math.sqrt(y2)};
+  } else {
+    const cd = rp(p.zm)+rp(p.zo);
+    if (Math.abs(cd - p.motorR) > 0.05)
+      add('fail','Gears don’t meet',
+        `Motor gear + output gear spacing is ${f(cd,2)} mm but the motor is ${f(p.motorR,2)} mm from the centre. Teeth must add up to ${f(2*p.motorR/p.m,2)}.`, 'motor','out');
+    else add('ok','Gears meet', `Spacing ${f(cd,2)} mm matches the motor distance.`);
+  }
+
+  const ratio = p.zm/p.zo, outRpm = p.rpm*ratio;
+  if (outRpm < p.rpm - 1e-9)
+    add('fail','Output is slower than the motor', `${f(outRpm,2)} rpm vs motor ${f(p.rpm,2)} rpm. Make the output gear the same size as the motor gear, or smaller.`, 'out');
+  else add('ok', ratio === 1 ? 'Exactly 1:1, not slower' : `Speed-up ${f(ratio,3)}×`, `Output ${f(outRpm,2)} rpm (${f(60/outRpm,1)} s per turn). The idler size never changes the ratio.`);
+
+  for (const [k,n] of [['zm','Motor gear'],['zi','Idler'],['zo','Output gear']]){
+    if (!three && k === 'zi') continue;
+    if (p[k] < 17) add('warn', `${n} has only ${p[k]} teeth`, 'Below 17 teeth, standard 20° teeth get undercut (thin roots). It works, but the teeth are weaker.');
+  }
+
+  const mTip = p.motorR + ra(p.zm);
+  add(mTip <= lim ? 'ok' : 'fail', mTip <= lim ? 'Motor gear stays inside the base' : 'Motor gear sticks out past the base',
+    `Outer edge ${f(mTip)} mm from centre; limit ${f(lim)} mm (base radius − edge gap).`, 'motor');
+
+  const dI = I ? Math.hypot(I.x, I.y) : 0;
+  if (three && reach){
+    const iTip = dI + ra(p.zi);
+    add(iTip <= lim ? 'ok' : 'fail', iTip <= lim ? 'Idler stays inside the base' : 'Idler sticks out past the base',
+      `Outer edge ${f(iTip)} mm from centre; limit ${f(lim)} mm.`, 'idler');
+    const bossIn = dI - p.bossD/2, need = plR + p.plateClr;
+    add(bossIn >= need ? 'ok' : 'fail', bossIn >= need ? 'Idler post stands outside the plate' : 'Idler post is inside the plate',
+      `Post edge ${f(bossIn)} mm from centre; plate edge + gap is ${f(need)} mm.`, 'boss');
+  }
+  {
+    const hubIn = p.motorR - p.hubD/2, need = plR + p.plateClr;
+    add(hubIn >= need ? 'ok' : 'fail', hubIn >= need ? 'Motor hub sleeve stands outside the plate' : 'Motor hub sleeve is inside the plate',
+      `Sleeve edge ${f(hubIn)} mm from centre; plate edge + gap is ${f(need)} mm.`, 'hub');
+  }
+  if (plR < p.ringD/2 + 5) add('warn','Plate barely covers the wheel ring', `Plate radius ${f(plR)} mm vs wheel ring radius ${f(p.ringD/2)} mm. Give it at least 5 mm overhang.`);
+  else add('ok','Plate covers the wheel ring', `${f(plR - p.ringD/2)} mm overhang.`);
+
+  if (three){
+    const gap = p.motorR - ra(p.zm) - ra(p.zo);
+    add(gap >= 1 ? 'ok' : 'fail', gap >= 1 ? 'Motor gear and output gear don’t touch' : 'Motor gear and output gear collide',
+      `${f(gap)} mm between their tips (they must only meet through the idler).`, 'motor','out');
+  }
+
+  // stack
+  const Zpl = p.ringH + p.plateT, ZoB = Zpl + p.spacer, ZoT = ZoB + p.outFace;
+  const ex = (p.driveFace - p.outFace)/2, ZdB = ZoB - ex, ZdT = ZoT + ex;
+  const Ztop = Math.max(ZoT, ZdT) + p.topClr, collar = Ztop - ZoT;
+
+  const hexR = p.hexAF/Math.sqrt(3);
+  if (collar > 0 && ZdT > ZoT){
+    let room = p.motorR - ra(p.zm);
+    if (three && reach) room = Math.min(room, dI - ra(p.zi));
+    add(hexR + 1 <= room ? 'ok' : 'fail', hexR + 1 <= room ? 'Hex collar clears the gears' : 'Hex collar hits a gear',
+      `Hex corners reach ${f(hexR)} mm; nearest idler/motor gear tip is ${f(room)} mm from centre.`, 'hex');
+  }
+  if (hexR > rp(p.zo) - 1.25*p.m) add('warn','Hex is wider than the output gear’s tooth roots', 'It will overhang the teeth.');
+
+  // neck on top of the plate part, under the separate output gear
+  const neckR = p.neckD/2;
+  if (p.spacer > 0 && ZdB < ZoB){
+    let room = p.motorR - ra(p.zm);
+    if (three && reach) room = Math.min(room, dI - ra(p.zi));
+    add(neckR + 1 <= room ? 'ok' : 'fail', neckR + 1 <= room ? 'Neck clears the idler and motor gear' : 'Neck hits a gear',
+      `The idler and motor gear hang ${f(ZoB - ZdB,2)} mm below the output gear, beside the neck. Neck radius ${f(neckR)} mm; nearest gear tip ${f(room)} mm from centre.`, 'out');
+  }
+
+  const angs = String(p.ballA).split(/[\s,;]+/).filter(s => s !== '').map(Number).filter(Number.isFinite);
+  const balls = angs.map(a => ({a, x: p.ballR*Math.cos(a*Math.PI/180), y: -p.ballR*Math.sin(a*Math.PI/180)}));
+  const gl = [{id:'motor',c:M,z:p.zm,n:'motor gear'},{id:'out',c:O,z:p.zo,n:'output gear'}];
+  if (three && reach) gl.push({id:'idler',c:I,z:p.zi,n:'idler'});
+  const bm = [];
+  balls.forEach((b,i) => {
+    for (const g of gl){
+      const gap = Math.hypot(b.x-g.c.x, b.y-g.c.y) - ra(g.z) - p.ballD/2;
+      if (gap < 2){ bm.push(`unit at ${f(b.a)}° hits the ${g.n} (${f(gap)} mm)`); F.add('ball'+i); }
+    }
+    if (p.ballR + p.ballD/2 > lim){ bm.push(`unit at ${f(b.a)}° pokes past the base edge`); F.add('ball'+i); }
+    const toPlate = p.ballR - p.ballD/2 - plR;
+    if (toPlate < p.plateClr){ bm.push(`unit at ${f(b.a)}° stands inside the plate`); F.add('ball'+i); }
+  });
+  if (!balls.length) add('warn','No ball units','Enter angles, e.g. 90, 210, 330.');
+  else add(bm.length ? 'fail' : 'ok', bm.length ? 'Ball units collide' : 'Ball units are clear',
+    bm.length ? bm.join('; ')+'.' : 'At least 2 mm from every gear tip, outside the plate and inside the base edge.');
+
+  if (p.driveFace < p.outFace) add('warn','Idler and motor gear are thinner than the output gear','The output gear rides on the wheels and moves up and down, so the gears it meshes with should be thicker.');
+  add(ex >= p.float ? 'ok' : 'fail', ex >= p.float ? 'Teeth stay engaged when the wheels wobble' : 'Teeth can slide out of mesh',
+    `Extra thickness each side ${f(ex,2)} mm vs wobble ±${f(p.float,2)} mm.`, 'motor','idler');
+  const ovI = three && reach && (dI - ra(p.zi) < plR);
+  const ovM = p.motorR - ra(p.zm) < plR;
+  if (ovI || ovM){
+    const g = ZdB - Zpl, need = p.float + 0.5;
+    const who = ovI && ovM ? 'Idler and motor gear pass' : ovI ? 'Idler passes' : 'Motor gear passes';
+    add(g >= need ? 'ok' : 'fail', g >= need ? 'Gears clear the plate' : 'Gears rub the plate',
+      `${who} over the plate with ${f(g,2)} mm under them; needs wobble + 0.5 = ${f(need,2)} mm.${g >= need ? '' : ' Raise “plate to output gear” or thicken the idler and motor gear.'}`, ovI ? 'idler' : 'motor');
+  } else add('ok','No gear passes over the plate','No height clearance needed there.');
+  {
+    const need = p.float + 0.5;
+    add(p.topClr >= need ? 'ok' : 'fail', p.topClr >= need ? 'Top part clears the gears' : 'Top part can rub the gears',
+      `Gap ${f(p.topClr,2)} mm; the top part moves ±${f(p.float,2)} mm with the wheels, so it needs ${f(need,2)} mm.`, 'motor','idler');
+  }
+
+  return {p, R, lim, plR, O, M, I, reach, three, ratio, outRpm, balls, C, F, dI,
+          st:{Zpl, ZoB, ZoT, ZdB, ZdT, Ztop, collar}, rp, ra, hexR};
+}
+
+/* ---------- rendering ---------- */
+let G = null;
+
+function renderTop(g){
+  const {p, R, lim, plR, M, I, three, reach, balls, F} = g;
+  const pad = 18, vb = R + pad;
+  const svg = $('topsvg');
+  svg.setAttribute('viewBox', `${-vb} ${-vb} ${2*vb} ${2*vb}`);
+  const cls = (id, base) => base + (F.has(id) ? ' bad' : '');
+  let s = '';
+  s += `<circle class="base" r="${R}"/>`;
+  s += `<circle class="limit" r="${lim}"/>`;
+  s += `<circle class="plate" r="${plR}"/>`;
+  s += `<circle class="ring" r="${p.ringD/2}"/>`;
+  const hp = [];
+  for (let k=0;k<6;k++){ const a = Math.PI/6 + k*Math.PI/3; hp.push((g.hexR*Math.cos(a)).toFixed(2)+','+(g.hexR*Math.sin(a)).toFixed(2)); }
+  s += `<g id="gO" class="${cls('out','gear g-out')}"><path fill-rule="evenodd" d="${gearPath(p.zo, p.m, p.postD/2+1)}"/><polygon class="hex ${F.has('hex')?'bad':''}" points="${hp.join(' ')}"/></g>`;
+  s += `<circle class="pitch" r="${g.rp(p.zo)}" style="stroke:var(--g-out)"/>`;
+  if (three && I){
+    s += `<g id="gI" class="${cls('idler','gear g-idl')}"><path fill-rule="evenodd" d="${gearPath(p.zi, p.m, p.bossD/2)}"/></g>`;
+    s += `<circle class="pitch" cx="${I.x}" cy="${I.y}" r="${g.rp(p.zi)}" style="stroke:var(--g-idl)"/>`;
+    s += `<circle class="${cls('boss','boss')}" cx="${I.x}" cy="${I.y}" r="${p.bossD/2}"/>`;
+  }
+  s += `<g id="gM" class="${cls('motor','gear g-mot')}"><path fill-rule="evenodd" d="${gearPath(p.zm, p.m, p.hubD/2)}"/></g>`;
+  s += `<circle class="pitch" cx="${M.x}" cy="${M.y}" r="${g.rp(p.zm)}" style="stroke:var(--g-mot)"/>`;
+  s += `<circle class="${cls('hub','boss')}" cx="${M.x}" cy="${M.y}" r="${p.hubD/2}"/>`;
+  s += `<circle class="axis" cx="${M.x}" cy="${M.y}" r="2.5"/>`;
+  s += `<circle class="post" r="${p.postD/2}"/>`;
+  balls.forEach((b,i) => { s += `<circle class="${cls('ball'+i,'ballu')}" cx="${b.x}" cy="${b.y}" r="${p.ballD/2}"/>`; });
+  s += `<text class="lbl" x="${M.x}" y="${M.y + g.ra(p.zm) + 13}" text-anchor="middle">motor</text>`;
+  if (three && I) s += `<text class="lbl" x="${I.x}" y="${I.y + (I.y < 0 ? -g.ra(p.zi) - 6 : g.ra(p.zi) + 13)}" text-anchor="middle">idler</text>`;
+  s += `<text class="lbl" x="0" y="${g.ra(p.zo) + 13}" text-anchor="middle">output</text>`;
+  svg.innerHTML = s;
+}
+
+function renderStats(g){
+  const {p, st, three, reach, I, dI} = g;
+  const ang = I ? Math.atan2(-I.y, I.x)*180/Math.PI : 0;
+  const items = [
+    [f(g.outRpm,2)+' rpm', `Output speed · ${f(60/g.outRpm,1)} s per turn`],
+    [f(g.ratio,3)+' : 1', `Ratio · ${three ? 'same direction as motor' : 'opposite direction to motor'}`],
+    [three && reach ? `${f(dI)} mm @ ${f(ang)}°` : '—', 'Idler post position (radius @ angle)'],
+    [`Ø${f(2*g.rp(p.zm))} / Ø${f(2*g.ra(p.zm))}`, 'Motor gear pitch / tip Ø, mm'],
+    [three ? `Ø${f(2*g.rp(p.zi))} / Ø${f(2*g.ra(p.zi))}` : '—', 'Idler pitch / tip Ø, mm'],
+    [`Ø${f(2*g.rp(p.zo))} / Ø${f(2*g.ra(p.zo))}`, 'Output gear pitch / tip Ø, mm'],
+    [f(st.Ztop)+' mm', 'Gap at the rim (base top → top part)'],
+    [f(st.ZdB)+' mm', 'Motor hub height (base top → motor gear)'],
+    [f(st.collar + p.hexIn)+' mm', `Hex height above output gear (${f(st.collar)} gap + ${f(p.hexIn)} in socket)`],
+    [`${f(p.plateT + p.spacer)} / ${f(p.outFace)} / ${f(st.collar + p.hexIn)} mm`, 'Part heights: plate + neck / output gear / hex'],
+    [f(st.Ztop - 1)+' mm', 'Ball unit height (1 mm under top part)'],
+  ];
+  $('stats').innerHTML = items.map(([b,s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+}
+
+function renderChecks(g){
+  const order = {fail:0, warn:1, ok:2};
+  const list = g.C.slice().sort((a,b) => order[a.lvl]-order[b.lvl]);
+  const nf = list.filter(c => c.lvl === 'fail').length, nw = list.filter(c => c.lvl === 'warn').length;
+  const sum = $('summary');
+  sum.className = 'summary ' + (nf ? 'fail' : nw ? 'warn' : 'ok');
+  sum.textContent = nf ? `${nf} problem${nf>1?'s':''}${nw?`, ${nw} warning${nw>1?'s':''}`:''}` : nw ? `No problems, ${nw} warning${nw>1?'s':''}` : 'All checks pass';
+  const icon = {ok:'✓', warn:'!', fail:'✕'};
+  $('checks').innerHTML = list.map(c => `<li class="${c.lvl}"><span class="ic">${icon[c.lvl]}</span><span><span class="t">${esc(c.t)}</span><span class="d">${esc(c.d)}</span></span></li>`).join('');
+}
+
+function renderStack(g){
+  const {p, st, three} = g, fl = p.float;
+  const cols = [
+    ['Wheel ring', 0, p.ringH, 'var(--ring)', true],
+    ['Plate + neck', st.Zpl - p.plateT, st.ZoB, 'var(--g-out)', true],
+    ['Output gear', st.ZoB, st.ZoT, 'var(--g-out)', true],
+    ['Hex', st.ZoT, st.Ztop + p.hexIn, 'var(--g-out)', true],
+  ];
+  if (three) cols.push(['Idler', st.ZdB, st.ZdT, 'var(--g-idl)', false]);
+  cols.push(['Motor gear', st.ZdB, st.ZdT, 'var(--g-mot)', false]);
+  cols.push(['Motor hub', 0, st.ZdB, 'var(--g-mot)', false]);
+  cols.push(['Ball unit', 0, st.Ztop - 1, 'var(--ball)', false]);
+  const W = 680, H = 300, L = 44, Rr = 12, T = 18, B = 40;
+  const zmax = Math.max(st.Ztop + p.hexIn + 6, st.Ztop + 12, 10);
+  const y = z => T + (H - T - B) * (1 - z/zmax);
+  const cw = (W - L - Rr) / cols.length, bw = Math.min(46, cw*0.55);
+  let s = '';
+  const step = zmax > 60 ? 10 : 5;
+  for (let z=0; z<=zmax; z+=step){ s += `<line class="grid" x1="${L}" x2="${W-Rr}" y1="${y(z)}" y2="${y(z)}"/><text class="lbl" x="${L-6}" y="${y(z)+4}" text-anchor="end">${z}</text>`; }
+  const tTop = Math.max(st.Ztop + 8, st.Ztop + p.hexIn + 3);
+  s += `<rect x="${L}" y="${y(tTop)}" width="${W-L-Rr}" height="${y(st.Ztop)-y(tTop)}" fill="var(--base)" stroke="var(--line-strong)"/>`;
+  s += `<text class="lbl" x="${W-Rr-6}" y="${y((st.Ztop+tTop)/2)+4}" text-anchor="end">Top part (underside at ${f(st.Ztop)} mm)</text>`;
+  cols.forEach(([n,z1,z2,c,moves],i) => {
+    const cx = L + cw*i + cw/2, x = cx - bw/2;
+    if (moves && fl > 0) s += `<rect x="${x}" y="${y(z2+fl)}" width="${bw}" height="${Math.max(0,y(z1-fl)-y(z2+fl))}" fill="${c}" fill-opacity=".12"/>`;
+    s += `<rect class="bar" x="${x}" y="${y(z2)}" width="${bw}" height="${Math.max(0,y(z1)-y(z2))}" fill="${c}" fill-opacity=".35" stroke="${c}"/>`;
+    s += `<text class="lbl" x="${cx}" y="${H - B + 16}" text-anchor="middle">${n}</text>`;
+    s += `<text class="lbl" x="${cx}" y="${y(z2) - 4}" text-anchor="middle">${f(z2)}</text>`;
+  });
+  s += `<line x1="${L}" x2="${W-Rr}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)"/>`;
+  const svg = $('stacksvg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+}
+
+function update(){
+  ['zi','side'].forEach(k => $('row-'+k).classList.toggle('off', P.mode !== 3));
+  G = compute(P);
+  renderTop(G); renderStats(G); renderChecks(G); renderStack(G);
+  applyPhase();
+}
+
+/* ---------- animation ---------- */
+let simT = 0, playing = true, last = null;
+const ang = (A,B) => Math.atan2(B.y-A.y, B.x-A.x);
+const mesh = (phA, zA, A, B, zB) => ang(B,A) + Math.PI/zB - (zA/zB)*(phA - ang(A,B));
+function applyPhase(){
+  if (!G) return;
+  const {p, M, O, I, three} = G;
+  const w = 2*Math.PI*p.rpm/60;
+  const tgt = three && I ? I : O;
+  const pm = ang(M, tgt) + w*simT;
+  let pi = null, po;
+  if (three && I){ pi = mesh(pm, p.zm, M, I, p.zi); po = mesh(pi, p.zi, I, O, p.zo); }
+  else po = mesh(pm, p.zm, M, O, p.zo);
+  const deg = r => r*180/Math.PI;
+  const gm = $('gM'), gi = $('gI'), go = $('gO');
+  if (gm) gm.setAttribute('transform', `translate(${M.x} ${M.y}) rotate(${deg(pm)})`);
+  if (gi && pi !== null) gi.setAttribute('transform', `translate(${I.x} ${I.y}) rotate(${deg(pi)})`);
+  if (go) go.setAttribute('transform', `rotate(${deg(po)})`);
+  $('live').textContent = `t = ${f(simT,1)} s · output ${f(G.outRpm,2)} rpm`;
+}
+function tick(ts){
+  if (last !== null && playing) simT += (ts - last)/1000 * parseFloat($('speed').value);
+  last = ts;
+  applyPhase();
+  requestAnimationFrame(tick);
+}
+
+$('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; });
+$('reset').addEventListener('click', () => { P = Object.assign({}, DEF); saveParams(); fillForm(); update(); });
+
+buildForm();
+update();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

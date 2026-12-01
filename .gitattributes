@@ -1,0 +1,4 @@
+# Normalise text line endings so diffs stay clean on Windows
+* text=auto
+*.html text eol=lf
+*.md text eol=lf

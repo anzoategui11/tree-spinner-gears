@@ -1,0 +1,13 @@
+# OS clutter
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+
+# Fusion 360 / slicer outputs (keep CAD exports out unless you mean to share them)
+*.gcode
+*.bgcode
+*.3mf.bak
